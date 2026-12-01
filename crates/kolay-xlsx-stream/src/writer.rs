@@ -123,6 +123,9 @@ pub struct XlsxWriter<W: Write> {
     sheet_uncomp: u64,
     sheet_comp: u64,
     sheet_offset: u64,
+    /// Taken once when the sheet opens: the local header and the central
+    /// directory must carry the same time (strict readers reject a mismatch).
+    sheet_dos_time: (u16, u16),
     sheet_row: u32,
     row_buf: String,
     row_buf_count: usize,
@@ -180,6 +183,7 @@ impl<W: Write> XlsxWriter<W> {
             sheet_uncomp: 0,
             sheet_comp: 0,
             sheet_offset: 0,
+            sheet_dos_time: (0, 0),
             sheet_row: 0,
             row_buf: String::with_capacity(64 * 1024),
             row_buf_count: 0,
@@ -749,10 +753,11 @@ impl<W: Write> XlsxWriter<W> {
         self.reset_sheet_accumulators();
 
         // Local header; sizes and CRC follow in the data descriptor.
+        self.sheet_dos_time = zip::dos_time(self.now());
         let header = zip::local_header(
             &filename,
             zip::FLAG_DATA_DESCRIPTOR,
-            zip::dos_time(self.now()),
+            self.sheet_dos_time,
             0,
             0,
             0,
@@ -927,7 +932,7 @@ impl<W: Write> XlsxWriter<W> {
             uncompressed_size: self.sheet_uncomp,
             offset: self.sheet_offset,
             flags: zip::FLAG_DATA_DESCRIPTOR,
-            dos_time: zip::dos_time(self.now()),
+            dos_time: self.sheet_dos_time,
         });
 
         if self.index_every.is_some() {

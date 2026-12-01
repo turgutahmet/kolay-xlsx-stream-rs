@@ -19,6 +19,15 @@ a minor release may contain breaking changes.
 - `rust-backend` now enables zlib-rs runtime CPU detection (SIMD). With
   `compact(true)` and `compression_level(1)` it writes 1M rows in 0.30 s.
 
+### Fixed
+
+- A sheet's ZIP local header and its central-directory entry now carry the
+  same modification time. Before, the time was read once when the sheet
+  opened and again when it finished. A sheet that spanned a 2-second DOS-time
+  boundary, which is nearly every large export, got two different times, and
+  strict readers rejected it: zip-rs (and so calamine) reports "last modified
+  time mismatch". Excel and LibreOffice were not affected.
+
 ### Added
 
 - `examples/showcase.rs` writes a workbook that uses every writer feature.

@@ -182,6 +182,21 @@ fn shared_strings_dedupe_and_cap() {
 }
 
 #[test]
+fn local_and_central_timestamps_agree_even_when_the_clock_moves() {
+    // A sheet that takes longer than the 2-second DOS clock resolution used to
+    // get its local-header time at open and its central-directory time at
+    // finish; strict readers (zip-rs, hence calamine) reject the mismatch.
+    let mut w = XlsxWriter::new(Vec::new());
+    w.timestamp(1_700_000_000).unwrap();
+    w.start(["n"]).unwrap();
+    w.write_row([1]).unwrap();
+    w.timestamp(1_700_000_000 + 3_600).unwrap(); // an hour "passes" mid-sheet
+    w.write_row([2]).unwrap();
+    w.finish().unwrap();
+    assert_eq!(read_all(w.into_inner())[0].1.len(), 3);
+}
+
+#[test]
 fn header_only_and_empty_exports_are_valid() {
     let mut w = XlsxWriter::new(Vec::new());
     w.start(["a", "b"]).unwrap();
