@@ -1,0 +1,6 @@
+/target
+/tools/bench/target
+.env
+.env.*
+.DS_Store
+*.xlsx.tmp

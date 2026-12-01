@@ -1,0 +1,12 @@
+[package]
+name = "kxs-bench"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+kolay-xlsx-stream = { path = "../../crates/kolay-xlsx-stream" }
+rust_xlsxwriter = { version = "0.94", features = ["constant_memory"] }
+
+[profile.release]
+debug = false

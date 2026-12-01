@@ -1,0 +1,31 @@
+name: Bug report
+description: Something is broken or produces a wrong file
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, what you got, and the error text if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code that shows the problem. Attach the .xlsx if it matters.
+      render: rust
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: kolay-xlsx-stream 0.1.0-alpha.1, rustc 1.x, OS, laravel-rust 0.1.x
+    validations:
+      required: true
+  - type: dropdown
+    id: reader
+    attributes:
+      label: Which program opened the file?
+      options: [Excel, LibreOffice, Numbers, Google Sheets, calamine, PHP kolay/xlsx-stream, other, not applicable]

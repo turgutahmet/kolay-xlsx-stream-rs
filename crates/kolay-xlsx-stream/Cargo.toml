@@ -1,0 +1,46 @@
+[package]
+name = "kolay-xlsx-stream"
+description = "Constant-memory streaming XLSX writer: no temp files, no Seek, emits a byte stream; born-indexed KXSI random-access sidecar, byte-compatible with the kolay/xlsx-stream PHP package."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/kolay-xlsx-stream"
+readme = "README.md"
+rust-version = "1.85"
+keywords = ["laravel", "excel", "xlsx", "streaming", "s3"]
+categories = ["encoding", "parser-implementations"]
+include = ["src/**", "tests/**", "examples/**", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "Cargo.toml"]
+
+[features]
+default = ["stream", "zlib"]
+## Deflate with zlib (system library, or a bundled build when none is found).
+## Produces byte-for-byte the same files as the PHP package.
+zlib = ["flate2/zlib"]
+## Pure-Rust deflate (zlib-rs): no C toolchain needed. Files decode to the
+## same XML but the compressed bytes differ from the PHP package's.
+## Used only when `zlib` is disabled (`default-features = false`).
+rust-backend = ["flate2/zlib-rs"]
+## Async `Stream<Item = Result<Bytes, Error>>` adapter (axum / Laravel for Rust / S3 multipart).
+stream = ["dep:bytes", "dep:futures-core", "dep:futures-util"]
+## `From<chrono::...>` impls for date/time cells.
+chrono = ["dep:chrono"]
+
+[dependencies]
+flate2 = { version = "1.1", default-features = false }
+crc32fast = "1.4"
+itoa = "1"
+bytes = { version = "1", optional = true }
+futures-core = { version = "0.3", optional = true }
+futures-util = { version = "0.3", optional = true, default-features = false, features = ["std"] }
+chrono = { version = "0.4", optional = true, default-features = false }
+
+[dev-dependencies]
+calamine = "0.39"
+serde_json = "1"
+futures-executor = "0.3"
+futures-util = "0.3"
+
+[package.metadata.docs.rs]
+all-features = true

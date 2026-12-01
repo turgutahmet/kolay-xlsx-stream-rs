@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+uses [Semantic Versioning](https://semver.org/). While the version is `0.x`,
+a minor release may contain breaking changes.
+
+## [Unreleased]
+
+## [0.1.0-alpha.1] - 2026-12-01
+
+The first release of the Rust port of `kolay/xlsx-stream` (PHP 3.5.0).
+
+### `kolay-xlsx-stream`
+
+- Streaming `XlsxWriter` over any `std::io::Write`. It needs no temp file and
+  no `Seek`, and its memory use is constant.
+- Cell types: integers, floats, booleans, strings, `Option`, `ExcelDateTime`,
+  and `chrono` conversions behind the `chrono` feature. The `row!` macro
+  builds rows.
+- Inline strings by default. `shared_strings(max_unique)` adds a capped
+  shared-string table.
+- Header and row styles (bold, font color, fill, size, font). Column number
+  formats come from presets, raw codes or Excel built-ins.
+- Freeze panes, AutoFilter, explicit and automatic column widths.
+- Multi-sheet workbooks. A sheet that reaches Excel's row limit continues
+  on a new sheet automatically.
+- `compact(true)` output, which leaves out `r` references.
+- KXSI random-access index: header, core body, `STAT` zone maps and `SCRC`
+  prefix CRCs, as in SPEC.md 1.8.1 (format version 2).
+- `index::Index` encodes and decodes the sidecar, checking every structural
+  invariant of SPEC §6 and skipping unknown TLV sections.
+- `archive::XlsxArchive` reads the central directory and entries, inflates
+  from a sync point, and validates the index against the live container
+  (SPEC §6 checks 15–16).
+- `stream::into_byte_stream` turns rows into `Stream<Item = Result<Bytes>>`
+  with backpressure.
+- PHP-compatible `numeric_strings(true)` mode.
+- Byte-identical output with the PHP package on the default `zlib` backend.
+  The optional pure-Rust `rust-backend` (zlib-rs) produces the same XML.
+
+### `kolay-xlsx-stream-laravel`
+
+- `XlsxStreamServiceProvider`, `XlsxStreamConfig` (`XLSX_STREAM_*` env vars),
+  and an injectable `Xlsx` service.
+- `Export::download()` for a streamed `Download`, plus `to_disk()` / `to()`
+  through `Disk::write_stream`, which uses S3 multipart.
+- `Export::configure()` for full writer control and `into_stream()` for raw
+  bytes.
+- An example of a queued export job.
+
+[Unreleased]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/compare/v0.1.0-alpha.1...HEAD
+[0.1.0-alpha.1]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/releases/tag/v0.1.0-alpha.1

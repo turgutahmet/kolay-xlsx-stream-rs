@@ -1,0 +1,27 @@
+[package]
+name = "kolay-xlsx-stream-laravel"
+description = "Laravel for Rust integration for kolay-xlsx-stream: stream XLSX exports as downloads or straight to a disk (S3 multipart), constant memory."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/kolay-xlsx-stream-laravel"
+readme = "README.md"
+rust-version = "1.99"
+keywords = ["laravel", "excel", "xlsx", "streaming", "s3"]
+categories = ["web-programming", "encoding"]
+include = ["src/**", "examples/**", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "Cargo.toml"]
+
+[dependencies]
+kolay-xlsx-stream = { version = "=0.1.0-alpha.1", path = "../kolay-xlsx-stream" }
+laravel-rust = { version = "0.1.3", default-features = false }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dev-dependencies]
+laravel-rust = { version = "0.1.3", default-features = false, features = ["s3"] }
+futures-util = "0.3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

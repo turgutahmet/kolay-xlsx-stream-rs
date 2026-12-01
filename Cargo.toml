@@ -1,0 +1,11 @@
+[workspace]
+resolver = "3"
+members = ["crates/kolay-xlsx-stream", "crates/kolay-xlsx-stream-laravel"]
+exclude = ["tools/bench"]
+
+[workspace.package]
+version = "0.1.0-alpha.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["Ahmet TURGUT"]
+repository = "https://github.com/turgutahmet/kolay-xlsx-stream-rs"
