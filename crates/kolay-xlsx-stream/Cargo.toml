@@ -21,7 +21,7 @@ zlib = ["flate2/zlib"]
 ## Pure-Rust deflate (zlib-rs): no C toolchain needed. Files decode to the
 ## same XML but the compressed bytes differ from the PHP package's.
 ## Used only when `zlib` is disabled (`default-features = false`).
-rust-backend = ["flate2/zlib-rs"]
+rust-backend = ["flate2/zlib-rs", "flate2/runtime_detection"]
 ## Async `Stream<Item = Result<Bytes, Error>>` adapter (axum / Laravel for Rust / S3 multipart).
 stream = ["dep:bytes", "dep:futures-core", "dep:futures-util"]
 ## `From<chrono::...>` impls for date/time cells.

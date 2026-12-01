@@ -1023,13 +1023,14 @@ impl<W: Write> XlsxWriter<W> {
         let mut x = std::mem::take(&mut self.row_buf);
         let row_index = self.sheet_row;
         let mut idx = itoa::Buffer::new();
-        let row_num = idx.format(row_index).to_owned();
+        let row_num: &str = idx.format(row_index);
+        let has_col_styles = !self.column_styles.is_empty();
         let s_attr = row_style.map(|s| format!(" s=\"{s}\"")).unwrap_or_default();
         if self.compact {
             x.push_str("<row>");
         } else {
             x.push_str("<row r=\"");
-            x.push_str(&row_num);
+            x.push_str(row_num);
             x.push_str("\">");
         }
         for (i, cell) in cells.iter().enumerate() {
@@ -1040,10 +1041,14 @@ impl<W: Write> XlsxWriter<W> {
                 x.push_str(" r=\"");
                 let l = self.letter(col);
                 x.push_str(l);
-                x.push_str(&row_num);
+                x.push_str(row_num);
                 x.push('"');
             }
-            let col_style = self.column_styles.get(&col).copied();
+            let col_style = if has_col_styles {
+                self.column_styles.get(&col).copied()
+            } else {
+                None
+            };
             match cell {
                 Cell::Empty => {
                     x.push_str(&s_attr);

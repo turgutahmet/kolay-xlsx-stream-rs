@@ -7,17 +7,31 @@ boolean and date. Every case writes a local file through a buffered writer.
 Each case runs in its own process, and peak RSS comes from `/usr/bin/time -l`.
 
 Test setup: Apple M-series (arm64), macOS, Rust 1.100.1 `--release`,
-PHP 8.2.28, zlib 1.2.12, run on 2026-12-01.
+PHP 8.2.28, zlib 1.2.12. Measured on 2026-12-02 with 0.1.0-alpha.2; each
+figure is the best of 3 runs.
+
+**Default build** (`zlib` feature: stock zlib, byte parity with PHP):
 
 | writer | time | rows/s | file | peak RSS |
 |---|---:|---:|---:|---:|
-| **kolay-xlsx-stream** | **1.43 s** | 698k | 34.1 MB | **3.6 MB** |
-| **kolay-xlsx-stream** `compact(true)` | **0.92 s** | 1.08M | **13.4 MB** | 3.3 MB |
-| kolay-xlsx-stream + KXSI index (every 10k) | 1.50 s | 669k | 34.1 MB | 3.5 MB |
-| kolay-xlsx-stream `shared_strings(500k)` ¹ | 1.42 s | 705k | 33.9 MB | 72.8 MB |
-| rust_xlsxwriter 0.94 `constant_memory` | 2.57 s | 390k | 34.0 MB | 3.3 MB |
-| hypaxel 0.5 | **0.33 s** | 3.0M | 19.5 MB | 3.1 MB |
+| **kolay-xlsx-stream** | 1.04 s | 962k | 34.1 MB | 3.3 MB |
+| **kolay-xlsx-stream** `compact(true)` | **0.58 s** | 1.71M | **13.4 MB** | 3.2 MB |
+| kolay-xlsx-stream + KXSI index (every 10k) | 1.00 s | 1.00M | 34.1 MB | 3.4 MB |
+| kolay-xlsx-stream `shared_strings(500k)` ¹ | 1.23 s | 814k | 33.9 MB | 72.0 MB |
+| rust_xlsxwriter 0.94 `constant_memory` | 2.28 s | 439k | 34.0 MB | 3.4 MB |
+| hypaxel 0.5 (its defaults: zlib-rs, level 1) | 0.36 s | 2.77M | 19.5 MB | 3.0 MB |
 | kolay/xlsx-stream (PHP) | 3.67 s | 272k | 34.1 MB | 26.4 MB |
+| kolay/xlsx-stream (PHP) `compact()` | 2.66 s | 376k | 13.4 MB | 26.5 MB |
+| kolay/xlsx-stream (PHP) indexed | 3.59 s | 279k | 34.1 MB | 26.4 MB |
+
+**`rust-backend`** (SIMD zlib-rs; bytes no longer identical to PHP):
+
+| kolay-xlsx-stream | time | file |
+|---|---:|---:|
+| defaults | 0.83 s | 32.4 MB |
+| `compact(true)` | 0.46 s | 13.2 MB |
+| `compact(true)` + `compression_level(1)` | **0.30 s** | 21.4 MB |
+| hypaxel 0.5, same build | 0.27 s | 24.8 MB |
 | kolay/xlsx-stream (PHP) `compact()` | 2.66 s | 376k | 13.4 MB | 26.5 MB |
 | kolay/xlsx-stream (PHP) indexed | 3.59 s | 279k | 34.1 MB | 26.4 MB |
 
@@ -27,13 +41,13 @@ repeated text such as statuses, departments and countries.
 
 What the numbers show:
 
-- **hypaxel is about 4× faster at raw writing.** A `sample` profile shows
-  about 65 % of kolay's time in stock zlib's `deflate_slow`/`longest_match`
-  at level 5. Stock zlib is the price of byte parity with the PHP package.
-  hypaxel uses SIMD zlib-rs and formats cells without allocating. With
-  `rust-backend` (zlib-rs) kolay takes 0.8–1.2 s, so a 2–3× gap remains on
-  the row-building path. Closing it, starting with float and date formatting
-  and per-row allocations, is the next performance task.
+- **The deflate engine decides the speed.** After the alpha.2 changes (no
+  allocation when formatting floats, dates or row numbers), a `sample`
+  profile puts about 85 % of the default build's time inside zlib
+  (`deflate_slow`/`longest_match`). Stock zlib at level 5 is what gives byte
+  parity with PHP. With the same engine and level as hypaxel (zlib-rs,
+  level 1), kolay is within about 10 % of it and its file is smaller.
+  alpha.1 took 1.43 s for the default build and 0.92 s compact.
 
 - Memory doesn't depend on row count. The writer holds one row batch and the
   deflate window.

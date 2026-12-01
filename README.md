@@ -32,10 +32,10 @@ pub async fn export(xlsx: Inject<Xlsx>) -> Download {
 
 * **No temp file, no `Seek`, and bytes go out as rows come in.** Memory stays
   around 3.5 MB whether the export has 1,000 or 10,000,000 rows.
-* **Quick enough.** 1M rows × 6 columns are written in 1.4 s, or 0.9 s in
-  compact mode. That is 1.8× rust_xlsxwriter's constant-memory mode and 2.6×
-  the PHP package. hypaxel is faster at raw writing. See
-  [BENCHMARK.md](BENCHMARK.md).
+* **Fast.** 1M rows × 6 columns are written in 1.0 s, or 0.58 s in compact
+  mode, with byte parity to PHP. That is 2.2× rust_xlsxwriter's
+  constant-memory mode and 3.5× the PHP package. With `rust-backend` and
+  level 1, kolay matches hypaxel (0.30 s). See [BENCHMARK.md](BENCHMARK.md).
 * **Born-indexed.** The optional KXSI sidecar gives O(1) row counts and
   sync points for random row access, at about 0.03 % of the file size.
   The format is specified independently of any language in [SPEC.md](SPEC.md).

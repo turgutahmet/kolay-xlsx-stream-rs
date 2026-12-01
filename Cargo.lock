@@ -2389,7 +2389,7 @@ dependencies = [
 
 [[package]]
 name = "kolay-xlsx-stream"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "bytes",
  "calamine",
@@ -2406,7 +2406,7 @@ dependencies = [
 
 [[package]]
 name = "kolay-xlsx-stream-laravel"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "futures-util",
  "kolay-xlsx-stream",

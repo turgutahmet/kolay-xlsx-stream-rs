@@ -7,6 +7,24 @@ a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.2] - 2026-12-02
+
+### Performance
+
+- Float, date-serial and row-number formatting no longer allocate. Integral
+  and plain-range values skip `format!`, and integral date serials skip the
+  exact-digit path. Cells without column formats skip the per-cell lookup.
+  1M rows now take 1.04 s (was 1.43 s), or 0.58 s in compact mode (was
+  0.92 s). Output is unchanged: byte parity with PHP still holds.
+- `rust-backend` now enables zlib-rs runtime CPU detection (SIMD). With
+  `compact(true)` and `compression_level(1)` it writes 1M rows in 0.30 s.
+
+### Added
+
+- `examples/showcase.rs` writes a workbook that uses every writer feature.
+  Shared strings, styles, formats, compact mode and Turkish text were checked
+  in Microsoft Excel and LibreOffice.
+
 ## [0.1.0-alpha.1] - 2026-12-01
 
 The first release of the Rust port of `kolay/xlsx-stream` (PHP 3.5.0).
@@ -54,5 +72,6 @@ The first release of the Rust port of `kolay/xlsx-stream` (PHP 3.5.0).
   bytes.
 - An example of a queued export job.
 
-[Unreleased]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/compare/v0.1.0-alpha.1...HEAD
+[Unreleased]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/compare/v0.1.0-alpha.2...HEAD
+[0.1.0-alpha.2]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/releases/tag/v0.1.0-alpha.1

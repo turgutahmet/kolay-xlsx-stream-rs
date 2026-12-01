@@ -366,6 +366,18 @@ macro_rules! row {
 /// at most 14 significant digits therefore render byte-identically to the PHP
 /// package; longer ones keep their full precision.
 pub(crate) fn push_float(out: &mut String, v: f64) {
+    // Fast paths (no allocation): integers, and the plain-notation range
+    // where `Display` already prints the shortest digits in PHP's layout.
+    let a = v.abs();
+    if v.fract() == 0.0 && a < 1e14 && v != 0.0 {
+        out.push_str(itoa::Buffer::new().format(v as i64));
+        return;
+    }
+    if (1e-4..1e14).contains(&a) {
+        use std::fmt::Write;
+        let _ = write!(out, "{v}");
+        return;
+    }
     push_float_digits(out, v, format!("{v:e}"));
 }
 
@@ -373,6 +385,10 @@ pub(crate) fn push_float(out: &mut String, v: f64) {
 /// where 14 significant digits (~0.1 ms) is far below a second and matching
 /// the PHP package byte for byte is worth more than the noise digits.
 pub(crate) fn push_float_php14(out: &mut String, v: f64) {
+    if v.fract() == 0.0 && v.abs() < 1e14 && v != 0.0 {
+        out.push_str(itoa::Buffer::new().format(v as i64));
+        return;
+    }
     let sci = format!("{v:.13e}");
     let (mant, exp) = sci.split_once('e').expect("{:e} always has an exponent");
     let mant = mant.trim_end_matches('0').trim_end_matches('.');

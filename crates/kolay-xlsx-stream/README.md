@@ -20,7 +20,7 @@ against the PHP package's own conformance vectors.
 
 ```toml
 [dependencies]
-kolay-xlsx-stream = "0.1.0-alpha.1"
+kolay-xlsx-stream = "0.1.0-alpha.2"
 ```
 
 ## Why
@@ -34,18 +34,20 @@ kolay-xlsx-stream = "0.1.0-alpha.1"
 
 Benchmark for 1,000,000 rows × 6 columns on an Apple M-series machine (from [`BENCHMARK.md`](https://github.com/turgutahmet/kolay-xlsx-stream-rs/blob/main/BENCHMARK.md)):
 
-| writer | time | peak RSS | file |
-|---|---|---|---|
-| hypaxel 0.5 | **0.33 s** | 3.1 MB | 19.5 MB |
-| kolay-xlsx-stream, `compact(true)` | 0.92 s | 3.3 MB | **13.4 MB** |
-| kolay-xlsx-stream | 1.43 s | 3.6 MB | 34.1 MB |
-| rust_xlsxwriter 0.94 (constant_memory) | 2.57 s | 3.3 MB | 34.0 MB |
-| kolay/xlsx-stream (PHP 8.2) | 3.67 s | 26.4 MB | 34.1 MB |
+| writer | settings | time | peak RSS | file |
+|---|---|---|---|---|
+| hypaxel 0.5 | defaults (zlib-rs, level 1) | 0.36 s | 3.0 MB | 19.5 MB |
+| **kolay-xlsx-stream** | `rust-backend`, `compact(true)`, `compression_level(1)` | **0.30 s** | 3.5 MB | 21.4 MB |
+| **kolay-xlsx-stream** | `rust-backend`, `compact(true)` | 0.46 s | 3.5 MB | 13.2 MB |
+| **kolay-xlsx-stream** | defaults, `compact(true)` (PHP byte parity) | 0.58 s | 3.2 MB | **13.4 MB** |
+| **kolay-xlsx-stream** | defaults (PHP byte parity) | 1.04 s | 3.3 MB | 34.1 MB |
+| rust_xlsxwriter 0.94 | constant_memory | 2.28 s | 3.4 MB | 34.0 MB |
+| kolay/xlsx-stream (PHP 8.2) | defaults | 3.67 s | 26.4 MB | 34.1 MB |
 
-hypaxel is faster on raw write throughput. Most of kolay's time (about 65 %)
-is spent in stock zlib at level 5, which is what makes the bytes match the
-PHP package. Making the row-building path faster is planned for the next
-alpha.
+About 85 % of the default configuration's time is spent inside zlib. The
+defaults (stock zlib, level 5) are what make the output match the PHP package
+byte for byte. If you don't need byte parity, the `rust-backend` feature
+(SIMD zlib-rs) together with `compression_level(1)` runs at hypaxel's speed.
 
 ## Writing
 
@@ -183,7 +185,8 @@ different compressed bytes.
 
 Shared strings (`shared_strings()`) exist only in this crate. In classic mode
 the PHP writer always writes inline strings, so for this option "same bytes
-as PHP" does not apply. So far its output has been verified with calamine.
+as PHP" does not apply. Its output has been checked in Microsoft Excel,
+LibreOffice and calamine.
 
 ## Cargo features
 

@@ -18,7 +18,7 @@ re-exports it. The files it writes are byte-compatible with the PHP package
 
 ```toml
 [dependencies]
-kolay-xlsx-stream-laravel = "0.1.0-alpha.1"
+kolay-xlsx-stream-laravel = "0.1.0-alpha.2"
 laravel-rust = { version = "0.1.3", features = ["s3"] }   # s3 only if you use an S3 disk
 ```
 
