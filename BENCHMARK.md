@@ -16,6 +16,7 @@ PHP 8.2.28, zlib 1.2.12, run on 2026-12-01.
 | kolay-xlsx-stream + KXSI index (every 10k) | 1.50 s | 669k | 34.1 MB | 3.5 MB |
 | kolay-xlsx-stream `shared_strings(500k)` ¹ | 1.42 s | 705k | 33.9 MB | 72.8 MB |
 | rust_xlsxwriter 0.94 `constant_memory` | 2.57 s | 390k | 34.0 MB | 3.3 MB |
+| hypaxel 0.5 | **0.33 s** | 3.0M | 19.5 MB | 3.1 MB |
 | kolay/xlsx-stream (PHP) | 3.67 s | 272k | 34.1 MB | 26.4 MB |
 | kolay/xlsx-stream (PHP) `compact()` | 2.66 s | 376k | 13.4 MB | 26.5 MB |
 | kolay/xlsx-stream (PHP) indexed | 3.59 s | 279k | 34.1 MB | 26.4 MB |
@@ -25,6 +26,14 @@ its 500k cap. This is the worst case for shared strings. Use them for
 repeated text such as statuses, departments and countries.
 
 What the numbers show:
+
+- **hypaxel is about 4× faster at raw writing.** A `sample` profile shows
+  about 65 % of kolay's time in stock zlib's `deflate_slow`/`longest_match`
+  at level 5. Stock zlib is the price of byte parity with the PHP package.
+  hypaxel uses SIMD zlib-rs and formats cells without allocating. With
+  `rust-backend` (zlib-rs) kolay takes 0.8–1.2 s, so a 2–3× gap remains on
+  the row-building path. Closing it, starting with float and date formatting
+  and per-row allocations, is the next performance task.
 
 - Memory doesn't depend on row count. The writer holds one row batch and the
   deflate window.

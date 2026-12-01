@@ -36,6 +36,11 @@ The first release of the Rust port of `kolay/xlsx-stream` (PHP 3.5.0).
 - `stream::into_byte_stream` turns rows into `Stream<Item = Result<Bytes>>`
   with backpressure.
 - PHP-compatible `numeric_strings(true)` mode.
+- `jiff` feature that turns `jiff::Timestamp`, `ZonedDateTime`, and the
+  civil date and time types into date cells.
+- The `archive` reader treats its input as untrusted. Short or truncated
+  files, central-directory sizes that point past the end of the file, and
+  inflation beyond the declared size all return errors instead of panicking.
 - Byte-identical output with the PHP package on the default `zlib` backend.
   The optional pure-Rust `rust-backend` (zlib-rs) produces the same XML.
 

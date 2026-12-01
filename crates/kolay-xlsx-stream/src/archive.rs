@@ -28,6 +28,7 @@ pub struct ZipEntry {
 pub struct XlsxArchive<R> {
     inner: R,
     entries: Vec<ZipEntry>,
+    len: u64,
 }
 
 fn bad(m: impl Into<String>) -> Error {
@@ -38,6 +39,9 @@ impl<R: Read + Seek> XlsxArchive<R> {
     /// Read the end-of-central-directory record and the central directory.
     pub fn open(mut inner: R) -> Result<Self> {
         let len = inner.seek(SeekFrom::End(0))?;
+        if len < 22 {
+            return Err(bad("file too small to be a ZIP archive"));
+        }
         let tail_len = len.min(22 + 0xFFFF);
         inner.seek(SeekFrom::Start(len - tail_len))?;
         let mut tail = vec![0u8; tail_len as usize];
@@ -50,7 +54,7 @@ impl<R: Read + Seek> XlsxArchive<R> {
         let count = u16::from_le_bytes([e[10], e[11]]) as usize;
         let cd_size = u32::from_le_bytes(e[12..16].try_into().unwrap()) as u64;
         let cd_start = u32::from_le_bytes(e[16..20].try_into().unwrap()) as u64;
-        if cd_start + cd_size > len {
+        if cd_start + cd_size > len || count.saturating_mul(46) as u64 > cd_size {
             return Err(bad("central directory lies outside the file"));
         }
         inner.seek(SeekFrom::Start(cd_start))?;
@@ -71,17 +75,30 @@ impl<R: Read + Seek> XlsxArchive<R> {
             if p + 46 + name_len > cd.len() {
                 return Err(bad("corrupt central directory"));
             }
+            let compressed_size = u32_at(20) as u64;
+            let local_header_offset = u32_at(42) as u64;
+            if local_header_offset
+                .saturating_add(30)
+                .saturating_add(compressed_size)
+                > len
+            {
+                return Err(bad("central directory entry points outside the file"));
+            }
             entries.push(ZipEntry {
                 name: String::from_utf8_lossy(&h[46..46 + name_len]).into_owned(),
                 method: u16_at(10),
                 crc32: u32_at(16),
-                compressed_size: u32_at(20) as u64,
+                compressed_size,
                 uncompressed_size: u32_at(24) as u64,
-                local_header_offset: u32_at(42) as u64,
+                local_header_offset,
             });
             p += 46 + name_len + extra_len + comment_len;
         }
-        Ok(Self { inner, entries })
+        Ok(Self {
+            inner,
+            entries,
+            len,
+        })
     }
 
     /// All entries in central-directory order.
@@ -118,6 +135,11 @@ impl<R: Read + Seek> XlsxArchive<R> {
             .ok_or_else(|| bad(format!("no entry {name}")))?
             .compressed_size;
         let off = self.data_offset(name)?;
+        if off.saturating_add(size) > self.len {
+            return Err(bad(format!(
+                "entry {name} extends past the end of the file"
+            )));
+        }
         self.inner.seek(SeekFrom::Start(off))?;
         let mut buf = vec![0u8; size as usize];
         self.inner.read_exact(&mut buf)?;
@@ -134,12 +156,20 @@ impl<R: Read + Seek> XlsxArchive<R> {
         let data = match e.method {
             0 => raw,
             8 => {
-                let mut out = Vec::with_capacity(e.uncompressed_size as usize);
-                DeflateDecoder::new(&raw[..]).read_to_end(&mut out)?;
+                // Never trust the declared size beyond what it promises: inflate
+                // at most one byte past it, then reject a mismatch (zip bombs,
+                // lying central directories).
+                let mut out = Vec::with_capacity((e.uncompressed_size as usize).min(64 << 20));
+                DeflateDecoder::new(&raw[..])
+                    .take(e.uncompressed_size + 1)
+                    .read_to_end(&mut out)?;
                 out
             }
             m => return Err(bad(format!("unsupported compression method {m}"))),
         };
+        if data.len() as u64 != e.uncompressed_size {
+            return Err(bad(format!("size mismatch in {name}")));
+        }
         if crc32fast::hash(&data) != e.crc32 {
             return Err(bad(format!("CRC mismatch in {name}")));
         }
@@ -149,17 +179,19 @@ impl<R: Read + Seek> XlsxArchive<R> {
     /// Inflate a deflated entry starting at `comp_offset` inside its data
     /// stream with a fresh decoder — valid only at a KXSI sync point.
     pub fn inflate_from(&mut self, name: &str, comp_offset: u64) -> Result<Vec<u8>> {
-        let size = self
+        let (size, limit) = self
             .entry(name)
-            .ok_or_else(|| bad(format!("no entry {name}")))?
-            .compressed_size;
+            .map(|e| (e.compressed_size, e.uncompressed_size))
+            .ok_or_else(|| bad(format!("no entry {name}")))?;
         if comp_offset >= size {
             return Err(bad("offset outside the entry"));
         }
         let off = self.data_offset(name)?;
         self.inner.seek(SeekFrom::Start(off + comp_offset))?;
         let mut out = Vec::new();
-        DeflateDecoder::new((&mut self.inner).take(size - comp_offset)).read_to_end(&mut out)?;
+        DeflateDecoder::new((&mut self.inner).take(size - comp_offset))
+            .take(limit)
+            .read_to_end(&mut out)?;
         Ok(out)
     }
 

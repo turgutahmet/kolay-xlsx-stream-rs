@@ -5,6 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
+chrono = { version = "0.4", default-features = false }
+hypaxel = "0.5"
 kolay-xlsx-stream = { path = "../../crates/kolay-xlsx-stream" }
 rust_xlsxwriter = { version = "0.94", features = ["constant_memory"] }
 

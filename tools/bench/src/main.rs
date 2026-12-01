@@ -2,7 +2,7 @@
 //!
 //!     cargo run --release -- <case> <rows> <out.xlsx>
 //!
-//! cases: kolay, kolay-compact, kolay-indexed, kolay-shared, xlsxwriter-cm
+//! cases: kolay, kolay-compact, kolay-indexed, kolay-shared, kolay-l1, kolay-compact-l1, xlsxwriter-cm, hypaxel
 
 use std::fs::File;
 use std::io::BufWriter;
@@ -18,6 +18,30 @@ fn main() {
     let base = ExcelDateTime::from_ymd(2024, 1, 1).unwrap().serial();
     let t = Instant::now();
     match case {
+        "hypaxel" => {
+            use hypaxel::{Style, Styled};
+            let epoch = chrono::NaiveDate::from_ymd_opt(2024, 1, 1).unwrap().and_hms_opt(0, 0, 0).unwrap();
+            let mut writer = hypaxel::XlsxWriter::new(BufWriter::with_capacity(256 * 1024, File::create(out).unwrap()));
+            let date = writer.add_style(&Style::new().num_format("yyyy-mm-dd hh:mm:ss"));
+            {
+                let mut sheet = writer.add_worksheet("Report").unwrap();
+                sheet.add_row(("id", "name", "department", "salary", "active", "joined")).unwrap();
+                for i in 1..=rows {
+                    let joined = epoch + chrono::Duration::days((i % 3650) as i64);
+                    sheet
+                        .add_row((
+                            i,
+                            format!("Employee {i}"),
+                            DEPTS[(i % 5) as usize],
+                            30_000.0 + (i % 1000) as f64 * 12.5,
+                            i % 3 != 0,
+                            Styled(joined, date),
+                        ))
+                        .unwrap();
+                }
+            }
+            writer.finish().unwrap();
+        }
         "xlsxwriter-cm" => {
             use rust_xlsxwriter::{ExcelDateTime as XDate, Format, Workbook};
             let mut wb = Workbook::new();
@@ -54,6 +78,12 @@ fn main() {
                 }
                 "kolay-indexed" => {
                     w.with_random_access_index(10_000).unwrap();
+                }
+                "kolay-compact-l1" => {
+                    w.compact(true).unwrap().compression_level(1).unwrap();
+                }
+                "kolay-l1" => {
+                    w.compression_level(1).unwrap();
                 }
                 "kolay-shared" => {
                     w.shared_strings(500_000).unwrap();

@@ -5,8 +5,11 @@
 
 Excel (`.xlsx`) exports for [Laravel for Rust](https://laravel.com/rust)
 (`laravel-rust`). Rows go straight from a model cursor to a download, or to a
-disk such as S3. There is no temp file and memory stays flat at around
-4 MB, whether the export has 100 rows or 10 million.
+disk such as S3. The writer itself keeps memory flat, at about 4 MB for 100
+rows or 10 million, and never creates a temp file. What happens downstream
+depends on the destination: an S3 upload buffers one 8 MiB multipart part,
+and a local disk writes a temporary file that it swaps in once the write
+completes.
 
 This crate is a thin layer over
 [`kolay-xlsx-stream`](https://crates.io/crates/kolay-xlsx-stream) and
@@ -64,6 +67,9 @@ xlsx.export(headers, rows).to(&laravel::storage::disk("s3")?, "exports/u.xlsx").
 `Disk::write_stream` uploads S3 objects in 8 MiB multipart parts, so the
 complete workbook never exists in memory or on local disk. This was tested
 against real S3: 600k rows (12 MB) uploaded, read back and validated.
+Model timestamps (`laravel::time::Timestamp`) can go straight into `row![...]`.
+They are written as UTC wall-clock time. To write local time, convert first
+with `.to_zoned_datetime(tz)`.
 
 ## Queued exports
 

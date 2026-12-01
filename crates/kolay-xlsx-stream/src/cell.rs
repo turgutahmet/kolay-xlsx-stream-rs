@@ -259,6 +259,92 @@ mod chrono_impls {
     }
 }
 
+#[cfg(feature = "jiff")]
+mod jiff_impls {
+    use super::{Cell, ExcelDateTime};
+    use jiff::civil::{Date, DateTime, Time};
+    use jiff::{Timestamp, ZonedDateTime};
+
+    fn from_parts(date: Date, h: i8, m: i8, s: i8, nanos: i32) -> ExcelDateTime {
+        let base = ExcelDateTime::from_ymd_hms(
+            date.year() as i32,
+            date.month() as u32,
+            date.day() as u32,
+            h as u32,
+            m as u32,
+            s as u32,
+        )
+        .expect("jiff values are valid calendar dates");
+        if nanos == 0 {
+            base
+        } else {
+            ExcelDateTime::from_serial(base.serial + nanos as f64 / 86_400e9)
+        }
+    }
+
+    /// An instant is written as its **UTC** wall-clock time (the PHP package
+    /// does the same with `DateTimeInterface::getTimestamp()`). Convert to a
+    /// [`ZonedDateTime`] first to write local time.
+    impl From<Timestamp> for ExcelDateTime {
+        fn from(v: Timestamp) -> Self {
+            if v.subsec_nanosecond() == 0 {
+                ExcelDateTime::from_unix(v.as_second())
+            } else {
+                let base = ExcelDateTime::from_unix(v.as_second());
+                ExcelDateTime::from_serial(base.serial + v.subsec_nanosecond() as f64 / 86_400e9)
+            }
+        }
+    }
+    /// Written as its local wall-clock time.
+    impl From<ZonedDateTime> for ExcelDateTime {
+        fn from(v: ZonedDateTime) -> Self {
+            v.datetime().into()
+        }
+    }
+    impl From<&ZonedDateTime> for ExcelDateTime {
+        fn from(v: &ZonedDateTime) -> Self {
+            v.datetime().into()
+        }
+    }
+    impl From<DateTime> for ExcelDateTime {
+        fn from(v: DateTime) -> Self {
+            from_parts(
+                v.date(),
+                v.hour(),
+                v.minute(),
+                v.second(),
+                v.subsec_nanosecond(),
+            )
+        }
+    }
+    impl From<Date> for ExcelDateTime {
+        fn from(v: Date) -> Self {
+            from_parts(v, 0, 0, 0, 0)
+        }
+    }
+    impl From<Time> for ExcelDateTime {
+        fn from(v: Time) -> Self {
+            let secs = v.hour() as f64 * 3600.0 + v.minute() as f64 * 60.0 + v.second() as f64;
+            ExcelDateTime::from_serial((secs + v.subsec_nanosecond() as f64 / 1e9) / 86_400.0)
+        }
+    }
+    macro_rules! cells {
+        ($($t:ty),*) => {$(
+            impl From<$t> for Cell {
+                fn from(v: $t) -> Self { Cell::DateTime(v.into()) }
+            }
+        )*};
+    }
+    cells!(
+        Timestamp,
+        ZonedDateTime,
+        &ZonedDateTime,
+        DateTime,
+        Date,
+        Time
+    );
+}
+
 /// Build a `Vec<Cell>` from heterogeneous values.
 ///
 /// ```
@@ -523,5 +609,19 @@ mod tests {
             45351.5
         );
         assert!(ExcelDateTime::from_ymd(2023, 2, 29).is_none());
+    }
+
+    #[cfg(feature = "jiff")]
+    #[test]
+    fn jiff_dates() {
+        let ts: jiff::Timestamp = "2024-02-29T12:00:00Z".parse().unwrap();
+        assert_eq!(ExcelDateTime::from(ts).serial(), 45351.5);
+        let d = jiff::civil::date(2024, 2, 29);
+        assert_eq!(
+            Cell::from(d),
+            Cell::DateTime(ExcelDateTime::from_ymd(2024, 2, 29).unwrap())
+        );
+        let dt = jiff::civil::date(2024, 2, 29).at(18, 0, 0, 0);
+        assert_eq!(ExcelDateTime::from(dt).serial(), 45351.75);
     }
 }

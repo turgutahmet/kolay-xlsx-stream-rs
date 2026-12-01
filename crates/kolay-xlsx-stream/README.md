@@ -25,20 +25,27 @@ kolay-xlsx-stream = "0.1.0-alpha.1"
 
 ## Why
 
-| | memory | temp file | needs `Seek` | first byte out | async `Stream<Bytes>` |
-|---|---|---|---|---|---|
-| **kolay-xlsx-stream** | flat (~3.5 MB at 1M rows) | no | no | after the first batch of rows | yes |
-| rust_xlsxwriter (constant_memory) | flat | yes | — | after `save()` | no |
-| umya-spreadsheet | whole workbook | — | — | after `save()` | no |
+| | memory | temp file | first byte out | `Stream<Bytes>` | random-access index | PHP byte-compatible |
+|---|---|---|---|---|---|---|
+| **kolay-xlsx-stream** | flat (~3.5 MB) | no | after the first row batch | yes | **yes (KXSI)** | **yes** |
+| hypaxel | flat | no | immediately | yes (tokio `AsyncWrite`) | no | no |
+| rust_xlsxwriter (constant_memory) | flat | yes | after `save()` | no | no | no |
+| umya-spreadsheet | whole workbook | — | after `save()` | no | no | no |
 
 Benchmark for 1,000,000 rows × 6 columns on an Apple M-series machine (from [`BENCHMARK.md`](https://github.com/turgutahmet/kolay-xlsx-stream-rs/blob/main/BENCHMARK.md)):
 
 | writer | time | peak RSS | file |
 |---|---|---|---|
-| **kolay-xlsx-stream** | **1.43 s** | **3.6 MB** | 34.1 MB |
-| kolay-xlsx-stream, `compact(true)` | **0.92 s** | 3.3 MB | **13.4 MB** |
+| hypaxel 0.5 | **0.33 s** | 3.1 MB | 19.5 MB |
+| kolay-xlsx-stream, `compact(true)` | 0.92 s | 3.3 MB | **13.4 MB** |
+| kolay-xlsx-stream | 1.43 s | 3.6 MB | 34.1 MB |
 | rust_xlsxwriter 0.94 (constant_memory) | 2.57 s | 3.3 MB | 34.0 MB |
 | kolay/xlsx-stream (PHP 8.2) | 3.67 s | 26.4 MB | 34.1 MB |
+
+hypaxel is faster on raw write throughput. Most of kolay's time (about 65 %)
+is spent in stock zlib at level 5, which is what makes the bytes match the
+PHP package. Making the row-building path faster is planned for the next
+alpha.
 
 ## Writing
 
@@ -151,13 +158,15 @@ if let Some(index) = ar.index()? {
 
 Run the same calls in both languages and you get the same file. This covers
 every sheet stream, every static part and the KXSI sidecar, down to the
-compressed bytes. The PHP reader reads the Rust output and the Rust side reads
-the PHP output, both locally and over S3 range requests. This is checked
-three ways:
+compressed bytes. The PHP reader reads Rust output, including over S3 range
+requests. The Rust side reads PHP output, locally and after downloading it
+from S3. This is checked three ways:
 
 * `tests/spec_vectors.rs` decodes all 10 conformance vectors of the PHP
-  reference implementation. It also rewrites vectors 01–04 and compares them
-  byte for byte.
+  reference implementation. It also rewrites vectors 01–04, plus two feature
+  fixtures, and compares them byte for byte. The feature fixtures cover styles,
+  column formats, freeze panes, autofilter, widths, styled rows, dates with
+  seconds, numeric strings and compact mode.
 * `tools/crosscheck/` contains a script that writes and reads the same
   workbook through both packages.
 * Float rendering follows PHP's layout (`1.0E+25`, `1.0E-5`). Values with up
@@ -168,7 +177,13 @@ Byte parity needs zlib's deflate. The default `zlib` feature uses the system
 zlib, or builds a bundled copy if none is found. If you need pure Rust,
 use `default-features = false, features = ["rust-backend", "stream"]`
 (zlib-rs). Files are equally valid and decode to the same XML, but the
-compressed bytes differ from PHP's.
+compressed bytes differ from PHP's. Byte parity also requires stock zlib on
+both sides. A system zlib-ng, or a PHP built against it, also produces
+different compressed bytes.
+
+Shared strings (`shared_strings()`) exist only in this crate. In classic mode
+the PHP writer always writes inline strings, so for this option "same bytes
+as PHP" does not apply. So far its output has been verified with calamine.
 
 ## Cargo features
 
@@ -178,6 +193,7 @@ compressed bytes differ from PHP's.
 | `zlib` | ✓ | zlib backend: byte-identical to the PHP package |
 | `rust-backend` | | pure-Rust deflate (zlib-rs), used when `zlib` is off |
 | `chrono` | | `From<chrono::NaiveDate / NaiveDateTime / DateTime<Tz>>` for cells |
+| `jiff` | | `From<jiff::Timestamp / ZonedDateTime / civil::*>` for cells (Laravel for Rust's `Timestamp`) |
 
 ## Roadmap
 

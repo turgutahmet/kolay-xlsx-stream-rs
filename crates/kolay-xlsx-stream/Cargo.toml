@@ -26,6 +26,8 @@ rust-backend = ["flate2/zlib-rs"]
 stream = ["dep:bytes", "dep:futures-core", "dep:futures-util"]
 ## `From<chrono::...>` impls for date/time cells.
 chrono = ["dep:chrono"]
+## `From<jiff::...>` impls for date/time cells (Laravel for Rust's `Timestamp` is `jiff::Timestamp`).
+jiff = ["dep:jiff"]
 
 [dependencies]
 flate2 = { version = "1.1", default-features = false }
@@ -35,6 +37,7 @@ bytes = { version = "1", optional = true }
 futures-core = { version = "0.3", optional = true }
 futures-util = { version = "0.3", optional = true, default-features = false, features = ["std"] }
 chrono = { version = "0.4", optional = true, default-features = false }
+jiff = { version = "1", optional = true, default-features = false, features = ["alloc"] }
 
 [dev-dependencies]
 calamine = "0.39"
