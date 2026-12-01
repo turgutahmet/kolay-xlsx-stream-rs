@@ -14,7 +14,7 @@ categories = ["web-programming", "encoding"]
 include = ["src/**", "examples/**", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "Cargo.toml"]
 
 [dependencies]
-kolay-xlsx-stream = { version = "=0.1.0-alpha.2", path = "../kolay-xlsx-stream", features = ["jiff"] }
+kolay-xlsx-stream = { version = "=0.1.0-alpha.3", path = "../kolay-xlsx-stream", features = ["jiff"] }
 laravel-rust = { version = "0.1.3", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 

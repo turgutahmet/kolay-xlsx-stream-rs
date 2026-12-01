@@ -20,7 +20,7 @@ against the PHP package's own conformance vectors.
 
 ```toml
 [dependencies]
-kolay-xlsx-stream = "0.1.0-alpha.2"
+kolay-xlsx-stream = "0.1.0-alpha.3"
 ```
 
 ## Why

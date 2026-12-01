@@ -7,6 +7,16 @@ a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.3] - 2026-12-02
+
+### Fixed
+
+- `finish()` now flushes the sink. Before, with a `BufWriter<File>`, the end
+  of the archive (central directory) stayed in the buffer until the writer
+  was dropped. Opening the file in between failed with "end of central
+  directory not found", and a flush error during `Drop` was silently lost.
+  Found by testing the published alpha.2 as a downstream user.
+
 ## [0.1.0-alpha.2] - 2026-12-02
 
 ### Performance
@@ -81,6 +91,7 @@ The first release of the Rust port of `kolay/xlsx-stream` (PHP 3.5.0).
   bytes.
 - An example of a queued export job.
 
-[Unreleased]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/compare/v0.1.0-alpha.2...HEAD
+[Unreleased]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/compare/v0.1.0-alpha.3...HEAD
+[0.1.0-alpha.3]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/turgutahmet/kolay-xlsx-stream-rs/releases/tag/v0.1.0-alpha.1

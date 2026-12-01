@@ -197,6 +197,27 @@ fn local_and_central_timestamps_agree_even_when_the_clock_moves() {
 }
 
 #[test]
+fn finish_flushes_a_buffered_sink() {
+    // The file must be complete as soon as finish() returns, while the
+    // writer (and its BufWriter) is still alive.
+    let path = std::env::temp_dir().join(format!("kxs-flush-{}.xlsx", std::process::id()));
+    let mut w = XlsxWriter::new(std::io::BufWriter::with_capacity(
+        1 << 20,
+        std::fs::File::create(&path).unwrap(),
+    ));
+    w.start(["n"]).unwrap();
+    for i in 0..100 {
+        w.write_row([i]).unwrap();
+    }
+    w.finish().unwrap();
+    let on_disk = std::fs::read(&path).unwrap();
+    assert_eq!(on_disk.len() as u64, w.bytes_written());
+    assert_eq!(read_all(on_disk)[0].1.len(), 101);
+    drop(w);
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
 fn header_only_and_empty_exports_are_valid() {
     let mut w = XlsxWriter::new(Vec::new());
     w.start(["a", "b"]).unwrap();

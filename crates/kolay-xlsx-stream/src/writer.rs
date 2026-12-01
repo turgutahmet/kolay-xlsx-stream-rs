@@ -607,8 +607,11 @@ impl<W: Write> XlsxWriter<W> {
         self.start_new_sheet()
     }
 
-    /// Write the remaining parts and the central directory. The sink is not
-    /// flushed or closed; get it back with [`into_inner`](Self::into_inner).
+    /// Write the remaining parts and the central directory, then flush the
+    /// sink, so a `BufWriter<File>` is complete on disk as soon as this
+    /// returns and a flush error is reported here instead of being lost in a
+    /// `Drop`. The sink is not closed; get it back with
+    /// [`into_inner`](Self::into_inner).
     pub fn finish(&mut self) -> Result<Summary> {
         self.ensure_open()?;
         if !self.started {
@@ -655,6 +658,10 @@ impl<W: Write> XlsxWriter<W> {
         self.assert_zip32(self.offset, "central directory start offset")?;
         let cd = zip::central_directory(&self.central, self.offset);
         self.emit(&cd)?;
+        if let Err(e) = self.sink.flush() {
+            self.failed = true;
+            return Err(e.into());
+        }
         self.closed = true;
         Ok(Summary {
             bytes: self.offset,
